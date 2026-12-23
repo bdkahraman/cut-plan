@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cut plan</title>
+<meta name="theme-color" content="#EB2F33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cut plan">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+/* Layout idea: a match-day poster inside a phone app shell. Three colours, used as solid blocks that sit against each other:
+   Egyptian blue is the ground, stone blue carries panels and numbers, scarlet marks the countdown, the lift and what is next.
+   One type family (Archivo): its heavy condensed cut for everything big, its normal width for reading. */
+@font-face{
+  font-family:'Archivo';
+  font-style:normal;
+  font-weight:400 900;
+  font-stretch:62% 125%;
+  font-display:swap;
+  src:url(fonts/archivo-latin.woff2) format('woff2');
+}
+:root{
+  --navy:#03203D;   /* Egyptian blue */
+  --blue:#639CC5;   /* stone blue */
+  --coral:#EB2F33;  /* scarlet red (variable name kept from the earlier palette) */
+  --deep:#021629; --raise:#0B3157; --line:#1B4470;   /* shades of the Egyptian blue */
+  --ink:#FFFFFF; --mist:#BCD6EA;                     /* white, and a pale tint of the stone blue for small text */
+  --sans:'Archivo','Helvetica Neue',Arial,sans-serif;
+  --serif:var(--sans);
+  --cond:'Archivo','Avenir Next Condensed','Roboto Condensed','sans-serif-condensed','Arial Narrow',Impact,sans-serif;
+  --pad:22px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#010E1B;color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45;display:flex;justify-content:center;overflow:hidden;overscroll-behavior:none;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}
+button{font:inherit;color:inherit;border-radius:0}
+a{color:var(--blue);text-underline-offset:3px;font-weight:600}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+b,strong{font-weight:700}
+input,select,textarea{font-size:16px}
+
+/* everything big uses the heavy condensed cut */
+.cd,.cta,.count-n,.count-t em,.wk span,.screen h1,.screen h2,.kcal b,.mac b,.dish .t,.dish-k,.gym,.rowbtn .b,.rowstat .b,.goal b,.group,.tabs button,.strip button b,.ing .q,ol.steps li::before,.pair span:nth-child(even),.chart .lbl,.field input,.w-num input{font-family:var(--cond);font-stretch:62%;font-weight:900;font-variant-numeric:lining-nums tabular-nums}
+.cta{background:var(--coral);color:var(--ink);border:0;padding:12px 16px;font-size:22px;line-height:1;text-transform:uppercase;cursor:pointer}
+
+.app{width:100%;max-width:500px;height:100%;height:100dvh;display:flex;flex-direction:column;background:var(--navy)}
+
+/* ---- header: a scarlet band ---- */
+.top{flex:none;background:var(--coral);padding:calc(10px + env(safe-area-inset-top)) var(--pad) 0}
+.top-row{display:flex;justify-content:space-between;align-items:flex-end;gap:6px 12px;flex-wrap:wrap}
+.count{display:flex;align-items:flex-end;gap:10px}
+.count-n{font-size:88px;line-height:.76;letter-spacing:-.01em;color:var(--ink)}
+.count-t{display:flex;flex-direction:column;min-width:0}
+.count-t em{font-style:normal;text-transform:uppercase;font-size:26px;line-height:.9;max-width:5em;color:var(--navy)}
+.count-t small,.wk small{font-size:12.5px;font-weight:700;color:var(--ink);white-space:nowrap}
+.count-t small{margin-top:4px}
+.wk{text-align:right;display:flex;flex-direction:column;flex:none;gap:3px;margin-left:auto}
+.wk span{font-size:20px;line-height:.95;text-transform:uppercase;color:var(--navy);white-space:nowrap}
+.rail{height:6px;background:var(--navy);margin:10px calc(var(--pad)*-1) 0;position:relative}
+.rail i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--blue);transition:width 1.1s cubic-bezier(.2,.7,.2,1)}
+
+/* ---- screens ---- */
+.screens{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.screen{padding:12px var(--pad) 24px;display:flex;flex-direction:column;gap:12px}
+.screen[hidden]{display:none}
+.screen h1{font-size:58px;line-height:.86;text-transform:uppercase}
+.screen h2{font-size:30px;line-height:.95;text-transform:uppercase;color:var(--blue);margin-top:10px}
+.lede{color:var(--mist);font-size:14.5px;max-width:46ch}
+.quiet{color:var(--mist);font-size:13.5px}
+.quiet b,.lede b{color:var(--ink)}
+
+/* ---- day strip: seven tiles ---- */
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.strip button{background:var(--raise);border:0;border-bottom:5px solid transparent;padding:6px 0 5px;display:flex;flex-direction:column;align-items:center;cursor:pointer;color:var(--mist)}
+.strip button small{font-size:11.5px;font-weight:700}
+.strip button b{font-size:28px;line-height:1;color:var(--ink)}
+.strip button i{display:none}
+.strip button.lift{border-bottom-color:var(--coral)}
+.strip button.today{box-shadow:inset 0 4px 0 var(--ink)}
+.strip button[aria-pressed="true"]{background:var(--blue)}
+.strip button[aria-pressed="true"] b,.strip button[aria-pressed="true"] small{color:var(--navy)}
+
+/* ---- the day: a stone blue panel with a scarlet calorie tile ---- */
+.hero{background:var(--blue);color:var(--navy);margin:0 calc(var(--pad)*-1);padding:12px var(--pad);display:flex;flex-direction:column;gap:10px}
+.dayhead{display:flex;justify-content:space-between;align-items:stretch;gap:12px}
+.dayhead .date{font-size:13px;font-weight:700}
+.hero h1{color:var(--navy);margin-top:3px}
+.dayhead .sub{font-size:14px;font-weight:600;margin-top:6px;line-height:1.25}
+.kcal{flex:none;background:var(--coral);color:var(--ink);padding:10px 14px;margin:-12px calc(var(--pad)*-1) 0 0;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;text-align:right}
+.kcal b{display:block;font-size:54px;line-height:.86}
+.kcal span{font-size:12px;font-weight:700;margin-top:4px;max-width:10em;line-height:1.2}
+.mac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.mac div{background:var(--navy);color:var(--ink);padding:6px 10px 7px;display:flex;flex-direction:column;align-items:flex-start}
+.mac b{font-size:30px;line-height:.95}
+.mac span{font-size:12.5px;font-weight:600;color:var(--blue)}
+.mline{font-size:13px;font-weight:600}
+.note{background:var(--raise);border-left:6px solid var(--coral);padding:9px 12px;font-size:14px;font-weight:500}
+.inline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--raise);padding:3px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:6px 12px;font-size:13.5px;font-weight:600;color:var(--mist);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--blue);color:var(--navy);font-weight:800}
+
+/* ---- menu ---- */
+.menu{display:flex;flex-direction:column;margin:0 calc(var(--pad)*-1)}
+.dish{border-top:2px solid var(--line)}
+.dish:last-child{border-bottom:2px solid var(--line)}
+.dish summary{list-style:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;padding:9px var(--pad);cursor:pointer;align-items:baseline}
+.dish summary::-webkit-details-marker{display:none}
+.dish .t{font-size:22px;line-height:1;color:var(--blue);min-width:54px}
+.dish-line{display:flex;align-items:baseline;gap:8px}
+.dish-name{font-size:18.5px;font-weight:700;line-height:1.15}
+.leader{flex:1;min-width:6px}
+.dish-k{font-size:28px;line-height:.9}
+.dish-desc{display:block;font-size:13px;color:var(--mist);line-height:1.35;margin-top:2px}
+.dish.next{background:var(--raise);box-shadow:inset 6px 0 0 var(--coral)}
+.dish.next .dish-name::after,.is-now .a::after{font-size:11.5px;font-weight:800;color:var(--ink);background:var(--coral);padding:2px 8px;border-radius:99px;margin-left:8px;vertical-align:2px}
+.dish.next .dish-name::after{content:"next"}
+.is-now .a::after{content:"now"}
+.dish[open]{background:var(--deep)}
+.dish[open] summary{padding-bottom:6px}
+.more{padding:4px var(--pad) 14px;display:flex;flex-direction:column;gap:10px}
+.ing{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;font-size:14px;align-items:baseline}
+.ing + .ing{margin-top:8px}
+.ing .q{font-size:26px;line-height:.95;color:var(--blue);min-width:82px}
+.ing em{display:block;font-style:normal;font-size:12.5px;color:var(--mist)}
+.tag{font-size:11.5px;font-weight:800;color:var(--ink);background:var(--coral);padding:1px 7px;border-radius:99px;margin-left:6px;vertical-align:1px}
+.more p{font-size:13.5px;color:var(--mist)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:2px solid var(--blue);background:none;padding:5px 12px;font-size:13.5px;font-weight:600;cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--coral);border-color:var(--coral);color:var(--ink);font-weight:800}
+.gym{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;padding:9px var(--pad) 8px;align-items:baseline;background:var(--coral);color:var(--ink);font-size:22px;line-height:1;text-transform:uppercase}
+.gym .t{color:var(--navy);min-width:54px}
+
+/* ---- lists ---- */
+.rows{display:flex;flex-direction:column}
+.rowbtn,.rowstat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border:0;border-top:2px solid var(--line);text-align:left;background:none;width:100%;align-items:baseline}
+.rowbtn{cursor:pointer}
+.rows > :last-child{border-bottom:2px solid var(--line)}
+.rowbtn .a,.rowstat .a{font-size:18px;font-weight:700;line-height:1.2}
+.rowbtn .b,.rowstat .b{font-size:26px;line-height:.95;color:var(--blue);text-align:right}
+.rowbtn .c,.rowstat .c{grid-column:1 / -1;font-size:13.5px;color:var(--mist);line-height:1.4}
+.group{background:var(--blue);color:var(--navy);font-size:20px;line-height:1;text-transform:uppercase;padding:7px var(--pad) 6px;margin:14px calc(var(--pad)*-1) 0}
+.kpane{display:flex;flex-direction:column}
+.kpane[hidden]{display:none}
+
+/* ---- progress ---- */
+.goal{display:flex;align-items:flex-end;gap:14px;background:var(--blue);color:var(--navy);margin:0 calc(var(--pad)*-1);padding:16px var(--pad) 14px}
+.goal b{font-size:116px;line-height:.76;letter-spacing:-.01em}
+.goal p{font-size:14.5px;font-weight:600;max-width:20ch;line-height:1.3}
+.field{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.field label{font-size:14px;font-weight:600}
+.field input{font-size:26px;width:100px;padding:3px 9px;border:2px solid var(--blue);border-radius:0;background:var(--deep);color:var(--ink);text-align:right}
+.chart svg{display:block;width:100%;height:auto}
+.chart text{font-family:var(--sans);font-size:11px;font-weight:600;fill:var(--mist)}
+.chart .lbl{font-size:19px;fill:var(--ink)}
+
+/* ---- weigh-ins ---- */
+.w-entry{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+.w-num{display:flex;flex-direction:column;gap:3px;min-width:0}
+.w-num label{font-size:12.5px;font-weight:700;color:var(--mist)}
+.w-num input{width:100%;min-width:0;height:48px;padding:3px 9px;border:2px solid var(--blue);border-radius:0;background:var(--deep);color:var(--ink);font-size:26px;-webkit-appearance:none;appearance:none}
+.w-num input[type="date"]{font-size:20px}
+.w-entry .cta{height:48px}
+.w-avg{color:var(--ink);font-weight:700}
+.w-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14.5px}
+.w-row:first-child{border-top:0}
+.w-row b{font-size:22px;line-height:1;color:var(--blue)}
+.w-del{border:2px solid var(--line);background:none;color:var(--mist);padding:5px 10px;font-size:12.5px;font-weight:700;cursor:pointer}
+
+/* ---- guide ---- */
+.acc{border-top:2px solid var(--line)}
+.acc:last-of-type{border-bottom:2px solid var(--line)}
+.acc summary{list-style:none;cursor:pointer;padding:13px 30px 13px 0;font-size:18.5px;font-weight:700;line-height:1.2;position:relative}
+.acc summary::-webkit-details-marker{display:none}
+.acc summary::after{content:"";position:absolute;right:5px;top:50%;width:9px;height:9px;border-right:3px solid var(--coral);border-bottom:3px solid var(--coral);transform:translateY(-70%) rotate(45deg);transition:transform .2s}
+.acc[open] summary{color:var(--blue)}
+.acc[open] summary::after{transform:translateY(-30%) rotate(-135deg)}
+.acc .body{padding:0 0 16px;display:flex;flex-direction:column;gap:10px;font-size:14.5px}
+.acc .body p{max-width:52ch}
+ol.steps,ul.pts{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+ol.steps{counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px}
+ol.steps li::before{content:counter(s);font-size:32px;line-height:.85;color:var(--coral)}
+ul.pts li{padding-left:18px;position:relative}
+ul.pts li::before{content:"";position:absolute;left:0;top:.45em;width:8px;height:8px;background:var(--coral)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 14px;font-size:14.5px;align-items:baseline}
+.pair span:nth-child(even){font-size:21px;line-height:1;color:var(--blue);text-align:right}
+.src{margin:0;padding-left:18px;font-size:13.5px;color:var(--mist);display:flex;flex-direction:column;gap:6px}
+
+/* ---- tabs ---- */
+.tabs{flex:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--deep);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{border:0;background:none;padding:15px 0 13px;font-size:16px;line-height:1;text-transform:uppercase;letter-spacing:.01em;color:var(--blue);cursor:pointer;white-space:nowrap;overflow:hidden}
+.tabs button[aria-current="page"]{background:var(--coral);color:var(--ink)}
+.tabs.tight button{font-size:11px;letter-spacing:0}
+
+@media (max-width:420px){
+  :root{--pad:18px}
+  .count-n{font-size:76px}.count-t em{font-size:23px}.wk span{font-size:17px}
+  .screen h1{font-size:50px}.kcal b{font-size:48px}.goal b{font-size:100px}
+  .tabs button{font-size:14.5px;letter-spacing:0}
+}
+@media (max-width:370px){
+  :root{--pad:16px}
+  .count-n{font-size:66px}.count-t em{font-size:20px}.wk span{font-size:15px}.count-t small,.wk small{font-size:11.5px}
+  .screen h1{font-size:44px}.kcal b{font-size:42px}.kcal{padding:8px 10px}.goal b{font-size:88px}.tabs button{font-size:13px}
+  .w-num input[type="date"]{font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){.rail i,.acc summary::after{transition:none}}
+</style>
+<link rel="stylesheet" href="gym.css">
+</head>
+<body>
+<div class="app">
+
+<header class="top">
+  <div class="top-row">
+    <div class="count">
+      <span class="count-n" id="cd-n">60</span>
+      <span class="count-t"><em id="cd-unit">days to Thailand</em><small id="cd-sub">Sunday 14 February</small></span>
+    </div>
+    <div class="wk"><span id="st-week">Kick-off</span><small id="st-week-sub">Thu 17 Dec</small></div>
+  </div>
+  <div class="rail" aria-hidden="true"><i id="rail"></i></div>
+</header>
+
+<main class="screens" id="screens">
+
+  <section class="screen" id="s-today" aria-label="Today">
+    <div class="strip" id="strip" role="group" aria-label="Day of the week"></div>
+    <div id="day" style="display:flex;flex-direction:column;gap:12px"></div>
+  </section>
+
+  <section class="screen" id="s-week" aria-label="Week" hidden>
+    <h1>The week</h1>
+    <p class="lede">Set up for your routine: lifting at the office at lunch from Tuesday to Thursday, and at the gym on Monday and Saturday. Tap a day to open it. You can switch any day between Office, Gym and Rest.</p>
+    <div class="rows" id="weeklist"></div>
+    <p class="quiet" id="week-avg"></p>
+    <h2>Steps and cardio</h2>
+    <div class="rows" id="phases"></div>
+    <p class="quiet">Incline walk: your usual setting, 15% incline at 3 to 4 km/h, hands off the rails, easy enough to talk. More in the Guide.</p>
+  </section>
+
+  <section class="screen" id="s-gym" aria-label="Gym" hidden></section>
+
+  <section class="screen" id="s-progress" aria-label="Progress" hidden>
+    <h1>Progress</h1>
+    <div class="goal"><b class="n"><span id="goal-n">77.6</span></b><p>kg is where your week 8 average should land, nearly all of the drop being fat.</p></div>
+    <div class="field"><label for="start-w">Your starting weight, kg</label><input id="start-w" type="number" inputmode="decimal" step="0.1" min="60" max="120" value="82.0"></div>
+    <h2>Weigh-ins</h2>
+    <div class="w-entry">
+      <div class="w-num"><label for="w-date">Date</label><input id="w-date" type="date"></div>
+      <div class="w-num"><label for="w-kg">Weight, kg</label><input id="w-kg" type="number" inputmode="decimal" step="0.1" min="40" max="200" placeholder="0.0"></div>
+      <button type="button" class="cta" id="w-save">Save</button>
+    </div>
+    <p class="quiet" id="w-sum"></p>
+    <div class="chart" id="chart"></div>
+    <p class="quiet">The scarlet line is the target and the band is the on-pace range. Blue dots are your weigh-ins and white squares are your weekly averages.</p>
+    <p class="quiet">Target pace is 0.4 to 0.7 kg a week. One morning can swing a kilo, so only the average of each Monday to Sunday counts.</p>
+    <div class="rows" id="cps"></div>
+    <div>
+      <details class="acc"><summary>All weigh-ins</summary><div class="body"><div id="w-list"></div></div></details>
+    </div>
+  </section>
+
+  <section class="screen" id="s-kitchen" aria-label="Kitchen" hidden>
+    <h1>Kitchen</h1>
+    <div class="seg" id="kseg" role="group" aria-label="Kitchen section" style="align-self:flex-start">
+      <button type="button" data-k="shop" aria-pressed="true">Shopping</button>
+      <button type="button" data-k="prep" aria-pressed="false">Prep</button>
+      <button type="button" data-k="measure" aria-pressed="false">Measuring</button>
+      <button type="button" data-k="swaps" aria-pressed="false">Swaps</button>
+    </div>
+
+    <div id="k-shop" class="kpane" style="gap:6px">
+      <p class="lede">One shop for the week on your Today screen. The amounts follow your menus, including any day or dinner you changed.</p>
+      <div class="rows" id="shoplist"></div>
+    </div>
+
+    <div id="k-prep" class="kpane" hidden style="gap:14px">
+      <p class="lede">Two cooks a week keep every lunch box ready. Cooked rice is only good for one day in the fridge, so later boxes are frozen.</p>
+      <div class="rows">
+        <div class="rowstat"><span class="a">Sunday</span><span class="b">3 boxes</span><span class="c">600 g raw chicken, 190 g dry rice (one and a half bags). Monday's box goes in the fridge. Tuesday's and Wednesday's go in the freezer.</span></div>
+        <div class="rowstat"><span class="a">Wednesday night</span><span class="b">3 boxes</span><span class="c">Same amounts. Thursday's box in the fridge, Friday's and Saturday's in the freezer. Cook Sunday's lunch fresh.</span></div>
+      </div>
+      <ol class="steps">
+        <li><span><b>Weigh raw, cook, then split evenly.</b> Divide the cooked food into equal boxes by weighing the total and dividing by three.</span></li>
+        <li><span><b>Log the raw weight</b> in your app, using the "raw" or "uncooked" entry. You never need the cooked weight.</span></li>
+        <li><span><b>Add 150 g veg and 5 g oil to each box.</b> Dry spices, garlic, lemon, soy, hot sauce and mustard are free.</span></li>
+        <li><span><b>Sauces from a jar are not free.</b> Ketchup, mayo, sweet chilli and cooking sauces get logged.</span></li>
+        <li><span><b>Cool, chill, reheat once.</b> Get the boxes cold within an hour of cooking. Each night, move tomorrow's box from the freezer to the fridge. Reheat until steaming hot all the way through, and never reheat twice.</span></li>
+      </ol>
+      <h2>Office bag, Tuesday to Thursday</h2>
+      <p>Lunch box, one banana, one protein pudding. Eat the banana at 11:00, lift at 12:00, then heat and eat the box straight after.</p>
+      <h2>What raw turns into</h2>
+      <div class="pair">
+        <span>200 g raw chicken</span><span>140 to 150 g</span>
+        <span>62 g dry rice (half a bag)</span><span>about 155 g</span>
+        <span>250 g raw mince, 5%</span><span>180 to 190 g</span>
+        <span>200 g raw steak</span><span>150 to 160 g</span>
+        <span>300 g potatoes, roasted</span><span>220 to 240 g</span>
+        <span>300 g potatoes, boiled</span><span>about 300 g</span>
+      </div>
+      <p class="quiet">Only for checking a portion looks right. Always log the raw figure.</p>
+    </div>
+
+    <div id="k-measure" class="kpane" hidden style="gap:6px">
+      <details class="acc" name="measure" open><summary>Calibrate your oil spray</summary><div class="body">
+        <p>Oil is 9 kcal per gram. The plan gives you <b>5 g per cooked meal</b>, which is 45 kcal and about one level teaspoon. A free-poured glug is 10 to 15 g: 90 to 135 kcal you never see.</p>
+        <ol class="steps">
+          <li><span>Put the spray bottle on the scale and note the weight.</span></li>
+          <li><span>Spray 20 times into the sink.</span></li>
+          <li><span>Weigh it again and divide the drop by 20. That is your grams per spray.</span></li>
+          <li><span>Write it on the bottle. If 20 sprays use 6 g, then 5 g is about 17 sprays.</span></li>
+        </ol>
+      </div></details>
+      <details class="acc" name="measure"><summary>Your rice bags</summary><div class="body">
+        <p>An "8 × 125 g" pack means each bag holds <b>125 g of dry rice</b>: about 437 kcal, and roughly 310 g once cooked. The plan uses 62 g dry, which is half a bag.</p>
+        <p>If a dry bag weighs far from 125 g, run the scale check below first.</p>
+      </div></details>
+      <details class="acc" name="measure"><summary>Check your scale</summary><div class="body">
+        <p>Put an empty jug on the scale and press zero. Pour in 250 ml of water. It should read 250 g. Everything in this plan depends on that scale, so this takes priority.</p>
+      </div></details>
+      <details class="acc" name="measure"><summary>Your labels</summary><div class="body">
+        <p>These four are set from your own packs. If you change brand, log from the new label.</p>
+        <ul class="pts">
+          <li><b>Mince</b> is the 5% fat pack, confirmed at 130 kcal per 100 g raw. 20% mince is about double the calories.</li>
+          <li><b>Steak</b> is the lean thin-cut pack at 125 kcal per 100 g raw. Sirloin with the fat on is far higher.</li>
+          <li><b>Wraps</b> are confirmed at 180 kcal each. Large ones reach 250.</li>
+          <li><b>Protein pudding</b> is confirmed at 164 kcal per 200 g pot, with 20 g protein.</li>
+        </ul>
+      </div></details>
+    </div>
+
+    <div id="k-swaps" class="kpane" hidden style="gap:14px">
+      <p class="lede">Equal trades, for when you run out or want a change.</p>
+      <div class="rows">
+        <div class="rowstat"><span class="a">Breakfast shake</span><span class="b">410 kcal</span><span class="c">Two 27 g sachets of plain oats, 1 scoop of whey, 100 g frozen berries, 100 ml semi-skimmed milk, 200 ml water, ice. Rest day: one sachet and 150 ml milk, about 335 kcal. Switch to it under breakfast on the Today screen.</span></div>
+        <div class="rowstat"><span class="a">Carbs</span><span class="b">215 kcal</span><span class="c">62 g dry rice = 290 g raw potatoes = 58 g dry oats. One wrap is a little less, at 180.</span></div>
+        <div class="rowstat"><span class="a">Protein</span><span class="b">45 g</span><span class="c">200 g raw chicken = 200 g raw lean steak (about 40 kcal more) = 205 g raw 5% mince (about 55 kcal more) = 2 scoops of whey.</span></div>
+        <div class="rowstat"><span class="a">Eggs</span><span class="b">155 kcal</span><span class="c">2 large eggs carry 15 g protein and 11 g fat. Swap them in for the evening almonds plus half the yoghurt.</span></div>
+        <div class="rowstat"><span class="a">Veg</span><span class="b">free choice</span><span class="c">Broccoli, green beans, peppers, spinach, courgette, salad. Not sweetcorn or peas, which count as carbs.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="s-guide" aria-label="Guide" hidden>
+    <h1>Guide</h1>
+    <div>
+    <details class="acc" name="guide"><summary>Your data and backup</summary><div class="body"><div id="data-tools"></div></div></details>
+
+    <details class="acc" name="guide" open><summary>How the plan corrects itself</summary><div class="body">
+      <p>Your calories are a starting estimate. The scale says whether it was right.</p>
+      <ol class="steps">
+        <li><span><b>Weigh every morning</b> after the toilet, before food or drink. Compare each Monday to Sunday average with the week before.</span></li>
+        <li><span><b>On pace is 0.4 to 0.7 kg a week.</b> Change nothing. Week one can run faster because of water.</span></li>
+        <li><span><b>Under 0.3 kg two weeks running?</b> Audit oil, sauces, drinks and the flex meal first. Then add 2,000 steps a day. Still slow a week later: use the rest-day breakfast and dinner every day, about 150 kcal less.</span></li>
+        <li><span><b>Over 0.9 kg a week after week two, or your main lifts drop two sessions in a row?</b> Add 62 g dry rice (215 kcal) on lifting days.</span></li>
+        <li><span><b>Tape and photos.</b> Waist at the navel once a week. Photos every two weeks in the same light.</span></li>
+      </ol>
+      <p class="quiet">Do not go under 1,600 kcal without checking with me first.</p>
+    </div></details>
+
+    <details class="acc" name="guide"><summary>One flex meal a week</summary><div class="body">
+      <p>One meal, not one day. Saturday dinner by default, budgeted at about 900 kcal and already counted in your weekly average.</p>
+      <ul class="pts">
+        <li>Order what you like, built around a protein. Pick two of three: starter, dessert, drinks.</li>
+        <li>Eat the rest of the day as planned. No skipping meals to make up for it.</li>
+        <li>Everything else from outside is off for eight weeks: no deliveries, no office snacks.</li>
+      </ul>
+    </div></details>
+
+    <details class="acc" name="guide"><summary>Christmas and New Year</summary><div class="body">
+      <p><b>25 December and 31 December are maintenance days.</b> Eat about 2,600 kcal: keep the protein oats and one protein-heavy meal, and enjoy the rest. Two such days cost about 0.15 kg of progress, which is nothing. Go back to the menu at the very next meal.</p>
+    </div></details>
+
+    <details class="acc" name="guide"><summary>Cardio and steps</summary><div class="body">
+      <ul class="pts">
+        <li>Keep your usual setting: 15% incline, 3 to 4 km/h, 30 to 40 minutes. At your weight that burns roughly 300 to 400 kcal. You should be able to talk in full sentences.</li>
+        <li>To progress, raise the speed towards 4 km/h before adding minutes. Each extra 0.5 km/h is worth about 45 kcal over 35 minutes.</li>
+        <li>Hands off the rails. Holding on takes weight off your legs and cuts the work.</li>
+        <li>Walk on rest days, or after weights. Never before lifting.</li>
+        <li>Never eat back the calories on the screen. Your targets already include your cardio. The number is only close to true with your hands off the rails.</li>
+        <li>You sit most of the day, so steps are your cheapest fat loss: 15 minutes after lunch and 15 after dinner.</li>
+      </ul>
+    </div></details>
+
+    <details class="acc" name="guide"><summary>In the gym</summary><div class="body">
+      <ul class="pts">
+        <li>Keep lifting heavy: 6 to 8 reps, close to failure. The weight on the bar is what tells your body to keep its muscle.</li>
+        <li>Your job for eight weeks is to hold or beat your numbers on your main lifts. Log them in the Gym tab.</li>
+        <li>Two sets is fine if each muscle is trained twice a week. Aim for 8 to 10 hard sets per muscle per week.</li>
+        <li>An hour at lunch is enough. Start with the big lifts so a short session never costs you the important work.</li>
+        <li>Extra ab work will not burn belly fat. Belly and chest go last, from the deficit.</li>
+      </ul>
+    </div></details>
+
+    <details class="acc" name="guide"><summary>Sleep</summary><div class="body">
+      <p>Aim for 7.5 hours in bed. In a controlled trial, dieters lost the same weight on 5.5 hours of sleep as on 8.5 hours, but less than half as much of it was fat. Short sleep also makes you hungrier the next day.</p>
+    </div></details>
+
+    <details class="acc" name="guide"><summary>Drinks</summary><div class="body">
+      <ul class="pts">
+        <li>2.5 to 3 litres of water a day. Black coffee, tea and zero-sugar drinks are free.</li>
+        <li>Milk counts: a latte is 150 to 200 kcal, a splash in tea about 15.</li>
+        <li>Alcohol only inside the flex meal. A pint is about 200 kcal, a 175 ml glass of wine about 140.</li>
+      </ul>
+    </div></details>
+
+    <details class="acc" name="guide"><summary>Supplements</summary><div class="body">
+      <ul class="pts">
+        <li><b>Creatine, 5 g</b> every day, rest days included. Timing does not matter.</li>
+        <li><b>Whey</b>, one 30 g scoop in the oats. It is food and already counted.</li>
+        <li><b>Vitamin D, 10 micrograms</b> daily until March. Standard NHS advice for a UK winter.</li>
+        <li><b>Magnesium and zinc</b> are optional. They do nothing for fat loss, and this menu covers most of your zinc. If you take magnesium, take it in the evening at the label dose.</li>
+        <li>Skip fat burners. A coffee before training does the same job.</li>
+      </ul>
+    </div></details>
+
+    <details class="acc" name="guide"><summary>Caught without your food</summary><div class="body">
+      <ul class="pts">
+        <li><b>Supermarket:</b> cooked chicken pieces, half a microwave rice pouch, a bag of salad, a protein pudding.</li>
+        <li><b>Restaurant:</b> grilled meat or fish, rice or potatoes, vegetables. Sauce on the side, no sugary drink.</li>
+        <li>Log your best guess and carry on. One imperfect meal changes nothing. Writing off the day does.</li>
+      </ul>
+    </div></details>
+
+    <details class="acc" name="guide"><summary>The last 48 hours</summary><div class="body">
+      <p>On Friday 12 and Saturday 13 February, eat the lifting-day menu with three additions: 100 g of oats at breakfast instead of 60, a full 125 g bag of rice at lunch instead of half, and a second banana. That is roughly 2,500 kcal with more carbs, which refills your muscles so you look fuller and feel good on the flight.</p>
+      <p>No flex meal on the 13th. Keep salt and water normal: no water cutting, no sauna tricks. The scale may read up to a kilo higher on departure morning. That is water inside the muscle, and it is the point.</p>
+    </div></details>
+
+    <details class="acc" name="guide"><summary>Why these numbers</summary><div class="body">
+      <ul class="pts">
+        <li><b>Fat-free mass about 65 kg:</b> your weight minus your fat mass. The muscle figure on a gym printout is skeletal muscle only.</li>
+        <li><b>Resting burn about 1,800 kcal.</b> Two formulas agree: 1,775 from your lean mass (Katch-McArdle) and 1,840 from your age, height and weight (Mifflin-St Jeor).</li>
+        <li><b>Maintenance about 2,600 kcal:</b> resting burn × 1.45 for a desk job with five lifting sessions and two walks. Honest range 2,400 to 2,800. You have been holding weight on untracked eating, which fits.</li>
+        <li><b>The plan averages 1,975 kcal,</b> a deficit of about 625 a day, or 24%.</li>
+        <li><b>Expected result:</b> about 4.5 kg down by departure, nearly all fat if protein and lifting hold.</li>
+      </ul>
+    </div></details>
+
+    <details class="acc" name="guide"><summary>Why not a harder cut</summary><div class="body">
+      <p>You left the choice to me, and the answer is no. In a controlled trial, athletes losing 0.7% of body weight a week gained lean mass while losing fat. Those losing twice as fast did not. A 2022 meta-analysis found lean mass gains stall once the deficit passes about 500 kcal a day.</p>
+      <p>You sit just above that line on purpose. Eight weeks is short, you carry enough fat to fund it, and with two months of consistent training behind you, your body is at its most willing to hold or add muscle in a deficit. Going harder would cost gym performance, and you would arrive smaller and softer, not leaner.</p>
+    </div></details>
+
+    <details class="acc" name="guide"><summary>Why 180 g of protein</summary><div class="body">
+      <p>At maintenance, the benefit of protein levels off around 1.6 g per kg. In a deficit the need rises: the standard review puts it at 2.3 to 3.1 g per kg of fat-free mass for lean, resistance-trained people who are cutting. For your 65 kg that is 150 to 200 g. 180 g sits in the upper middle, spread over five feeds, and it keeps you full on 2,000 kcal.</p>
+    </div></details>
+
+    <details class="acc" name="guide"><summary>What to expect in the mirror</summary><div class="body">
+      <p>Gym scanners are good for trends and poor for absolutes. Your printout reads like an InBody scan, and studies against DXA find those read about 3 points low on average. Your true figure is likely a few points above the reading.</p>
+      <p>Losing 4.5 kg of fat takes you to roughly 16% on that same machine. In the mirror: a clearly flatter stomach, a tighter chest, more shape in shoulders and arms, upper abs in good light. A full six-pack usually needs 10 to 12%, which is one more block like this after the holiday.</p>
+    </div></details>
+
+    <details class="acc" name="guide"><summary>Sources</summary><div class="body">
+      <ol class="src">
+        <li>Helms et al. 2014, protein during caloric restriction. <a href="https://pubmed.ncbi.nlm.nih.gov/24092765/">PubMed</a></li>
+        <li>Morton et al. 2018, protein and resistance training. <a href="https://pubmed.ncbi.nlm.nih.gov/28698222/">PubMed</a></li>
+        <li>Murphy and Koehler 2022, energy deficit and lean mass. <a href="https://www.pubmed.gov/34623696/">PubMed</a></li>
+        <li>Garthe et al. 2011, two weight-loss rates in athletes. <a href="https://www.pubmed.gov/21558571/">PubMed</a></li>
+        <li>Barakat et al. 2020, body recomposition. <a href="https://lida.sport-iat.de/ta/Record/4066252?lng=en">Record</a></li>
+        <li>InBody 770 against DXA, 2021. <a href="https://pubmed.ncbi.nlm.nih.gov/33483630/">PubMed</a></li>
+        <li>Nedeltcheva et al. 2010, sleep and fat loss. <a href="https://pubmed.ncbi.nlm.nih.gov/20921542/">PubMed</a></li>
+        <li>NHS, vitamin D in winter. <a href="https://www.nhs.uk/conditions/vitamins-and-minerals/vitamin-d/">nhs.uk</a></li>
+        <li>Boil-in-bag rice, dry to cooked weight. <a href="https://www.tesco.com/groceries/en-GB/products/254877385">Tesco listing</a></li>
+        <li>Food Standards Scotland, storing cooked rice. <a href="https://www.foodstandards.gov.scot/consumers/food-safety/at-home/rice">foodstandards.gov.scot</a></li>
+      </ol>
+      <p class="quiet">General nutrition guidance for a healthy adult, not medical advice. If you have a medical condition, take medication, or feel dizzy or unwell on the plan, stop and speak to your GP. Your own pack labels take priority over the typical values used here.</p>
+    </div></details>
+    </div>
+  </section>
+
+</main>
+
+<nav class="tabs" id="tabs" aria-label="Sections">
+  <button type="button" data-tab="today" aria-current="page">Today</button>
+  <button type="button" data-tab="week">Week</button>
+  <button type="button" data-tab="gym">Gym</button>
+  <button type="button" data-tab="progress">Weight</button>
+  <button type="button" data-tab="kitchen">Kitchen</button>
+  <button type="button" data-tab="guide">Guide</button>
+</nav>
+</div>
+
+<script src="plan-data.js"></script>
+<script src="app.js"></script>
+<script src="gym.js"></script>
+<script>
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+/* Gym log, history and progress. Everything here is prefixed g- and leans on the variables and shared classes from index.html. */
+
+.g-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-self:stretch}
+.g-seg button{min-height:44px;font-size:15px;padding:6px 4px}
+
+.g-pane{display:flex;flex-direction:column;gap:12px}
+.g-pane[hidden]{display:none}
+
+.g-lab{display:block;font-size:12.5px;font-weight:700;color:var(--mist);margin-bottom:4px}
+.g-in,.g-sel{display:block;width:100%;min-width:0;min-height:50px;margin:0;font-family:var(--sans);font-size:18px;font-weight:700;line-height:1.2;color:var(--ink);background-color:var(--deep);border:2px solid var(--blue);border-radius:0;padding:8px 12px;-webkit-appearance:none;appearance:none;color-scheme:dark}
+.g-in:focus,.g-sel:focus{outline:3px solid var(--ink);outline-offset:1px}
+.g-sel{padding-right:40px;text-overflow:ellipsis;background-repeat:no-repeat;background-position:right 14px center;background-size:14px 9px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23EB2F33' stroke-width='3'/%3E%3C/svg%3E")}
+input.g-in[type="date"]{text-align:left}
+input.g-in[type="date"]::-webkit-date-and-time-value{text-align:left}
+
+/* weight and reps: big numerals with thumb steppers underneath */
+.g-entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.g-num{font-family:var(--cond);font-stretch:62%;font-weight:900;font-variant-numeric:lining-nums tabular-nums;font-size:40px;line-height:1;text-align:center;padding:6px 4px;min-height:64px;-moz-appearance:textfield}
+.g-num::-webkit-outer-spin-button,.g-num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.g-step{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;margin-top:4px}
+.g-step button{min-height:44px;border:0;background:var(--raise);color:var(--ink);font-family:var(--cond);font-stretch:62%;font-weight:900;font-size:22px;line-height:1;cursor:pointer;touch-action:manipulation}
+.g-step button:active{background:var(--blue);color:var(--navy)}
+
+.g-cta{display:block;width:100%;min-height:58px;border:0;border-radius:0;background:var(--coral);color:var(--ink);font-family:var(--cond);font-stretch:62%;font-weight:900;font-size:26px;line-height:1;text-transform:uppercase;letter-spacing:.02em;padding:14px 16px;cursor:pointer;touch-action:manipulation}
+.g-cta:active{background:var(--ink);color:var(--coral)}
+.g-ghost{display:block;width:100%;min-height:50px;border:2px solid var(--blue);border-radius:0;background:none;color:var(--ink);font-family:var(--sans);font-size:16px;font-weight:700;padding:10px 14px;cursor:pointer;touch-action:manipulation}
+.g-ghost:active{background:var(--blue);color:var(--navy)}
+
+.g-msg{min-height:0;font-size:14px;font-weight:700;color:var(--ink)}
+.g-msg:empty{display:none}
+.g-msg.g-bad{background:var(--raise);border-left:6px solid var(--coral);padding:9px 12px}
+.g-msg.g-ok{background:var(--raise);border-left:6px solid var(--blue);padding:9px 12px}
+
+/* the day's session */
+.g-session{display:flex;flex-direction:column}
+.g-exbar{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:calc(100% + var(--pad)*2);min-height:44px;border:0;border-radius:0;text-align:left;cursor:pointer;padding-top:11px;padding-bottom:10px}
+.g-exbar:first-of-type{margin-top:4px}
+.g-exbar span:first-child{min-width:0;overflow-wrap:anywhere}
+.g-exbar .g-exn{flex:none;font-family:var(--sans);font-stretch:100%;font-size:12.5px;font-weight:700;text-transform:none;letter-spacing:0}
+.g-exbar[aria-pressed="true"]{box-shadow:inset 8px 0 0 var(--coral)}
+.g-set{display:grid;grid-template-columns:34px minmax(0,1fr) 44px;align-items:center;gap:6px;min-height:50px;border-bottom:2px solid var(--line)}
+.g-setn,.g-setv{font-family:var(--cond);font-stretch:62%;font-weight:900;font-variant-numeric:lining-nums tabular-nums;line-height:1}
+.g-setn{font-size:22px;color:var(--blue)}
+.g-setv{font-size:30px}
+.g-setv .tag{font-family:var(--sans);font-stretch:100%;vertical-align:6px}
+.g-del{width:44px;height:44px;border:0;border-radius:0;background:none;color:var(--mist);font-size:26px;font-weight:700;line-height:1;cursor:pointer;touch-action:manipulation}
+.g-del:active{background:var(--coral);color:var(--ink)}
+
+/* calendar */
+.g-calhead{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:6px}
+.g-calhead b{font-family:var(--cond);font-stretch:62%;font-weight:900;font-size:30px;line-height:1;text-transform:uppercase;text-align:center}
+.g-calhead button{height:48px;border:0;border-radius:0;background:var(--raise);color:var(--ink);font-size:24px;font-weight:700;line-height:1;cursor:pointer;touch-action:manipulation}
+.g-calhead button:active{background:var(--blue);color:var(--navy)}
+.g-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.g-cal .g-dow{font-size:11.5px;font-weight:700;color:var(--mist);text-align:center;padding-bottom:1px}
+.g-cal button{min-height:46px;border:0;border-radius:0;border-bottom:5px solid transparent;background:var(--raise);color:var(--mist);font-family:var(--cond);font-stretch:62%;font-weight:900;font-variant-numeric:lining-nums tabular-nums;font-size:24px;line-height:1;padding:5px 0 0;cursor:pointer;touch-action:manipulation}
+.g-cal button.g-has{background:var(--coral);color:var(--ink)}
+.g-cal button.g-today{box-shadow:inset 0 0 0 3px var(--ink)}
+.g-cal button[aria-pressed="true"]{background:var(--blue);color:var(--navy)}
+.g-cal button.g-has[aria-pressed="true"]{border-bottom-color:var(--coral)}
+.g-key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;font-weight:600;color:var(--mist)}
+.g-key i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+.g-key .g-k1{background:var(--coral)}
+.g-key .g-k2{background:var(--blue)}
+.g-key .g-k3{box-shadow:inset 0 0 0 2px var(--ink)}
+
+/* progress */
+.g-chart svg{display:block;width:100%;height:auto}
+.g-tools{display:flex;flex-direction:column;gap:10px}
+.g-tools .mac b{white-space:nowrap}
+.g-btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.g-btns .g-cta{font-size:20px;min-height:54px;padding:10px 8px}
+.g-btns .g-ghost{min-height:54px}
+@media (max-width:370px){
+  .g-num{font-size:34px}.g-setv{font-size:26px}.g-calhead b{font-size:26px}.g-cal button{font-size:21px}
+  .g-btns .g-cta{font-size:18px}.g-btns .g-ghost{font-size:15px}
+}
