@@ -1,14 +1,17 @@
 // Offline support for Cut plan.
 // Bump VERSION (for example to 'cut-plan-v2') to force every file to refresh.
-const VERSION = 'cut-plan-v1';
+const VERSION = 'cut-plan-v2';
 
 const FILES = [
   './',
   'index.html',
   'plan-data.js',
   'app.js',
+  'gym-core.js',
   'gym.js',
+  'gym-stats.js',
   'gym.css',
+  'gym-stats.css',
   'manifest.webmanifest',
   'fonts/archivo-latin.woff2',
   'icons/icon-192.png',

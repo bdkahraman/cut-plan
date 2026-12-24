@@ -1,0 +1,65 @@
+/* Gym history, progress and backup tools. Everything here is prefixed gs- and leans on the variables and shared classes from index.html. */
+
+.gs-pane{display:flex;flex-direction:column;gap:12px}
+
+.gs-lab{display:block;font-size:12.5px;font-weight:700;color:var(--mist);margin-bottom:4px}
+.gs-sel{display:block;width:100%;min-width:0;min-height:50px;margin:0;font-family:var(--sans);font-size:18px;font-weight:700;line-height:1.2;color:var(--ink);background-color:var(--deep);border:2px solid var(--blue);border-radius:0;padding:8px 40px 8px 12px;-webkit-appearance:none;appearance:none;color-scheme:dark;text-overflow:ellipsis;background-repeat:no-repeat;background-position:right 14px center;background-size:14px 9px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23EB2F33' stroke-width='3'/%3E%3C/svg%3E")}
+.gs-sel:focus{outline:3px solid var(--ink);outline-offset:1px}
+
+.gs-cta{display:block;width:100%;height:auto;min-height:58px;border:0;border-radius:0;background:var(--coral);color:var(--ink);font-family:var(--cond);font-stretch:62%;font-weight:900;font-size:26px;line-height:1;text-transform:uppercase;letter-spacing:.02em;padding:14px 16px;cursor:pointer;touch-action:manipulation}
+.gs-cta:active{background:var(--ink);color:var(--coral)}
+.gs-ghost{display:block;width:100%;min-height:50px;border:2px solid var(--blue);border-radius:0;background:none;color:var(--ink);font-family:var(--sans);font-size:16px;font-weight:700;padding:10px 14px;cursor:pointer;touch-action:manipulation}
+.gs-ghost:active{background:var(--blue);color:var(--navy)}
+
+.gs-msg{min-height:0;font-size:14px;font-weight:700;color:var(--ink)}
+.gs-msg:empty{display:none}
+.gs-msg.gs-bad{background:var(--raise);border-left:6px solid var(--coral);padding:9px 12px}
+.gs-msg.gs-ok{background:var(--raise);border-left:6px solid var(--blue);padding:9px 12px}
+
+/* calendar */
+.gs-calhead{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:6px}
+.gs-calhead b{font-family:var(--cond);font-stretch:62%;font-weight:900;font-size:30px;line-height:1;text-transform:uppercase;text-align:center}
+.gs-calhead button{height:48px;border:0;border-radius:0;background:var(--raise);color:var(--ink);font-size:24px;font-weight:700;line-height:1;cursor:pointer;touch-action:manipulation}
+.gs-calhead button:active{background:var(--blue);color:var(--navy)}
+.gs-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.gs-cal .gs-dow{font-size:11.5px;font-weight:700;color:var(--mist);text-align:center;padding-bottom:1px}
+.gs-cal button{min-height:46px;border:0;border-radius:0;border-bottom:5px solid transparent;background:var(--raise);color:var(--mist);font-family:var(--cond);font-stretch:62%;font-weight:900;font-variant-numeric:lining-nums tabular-nums;font-size:24px;line-height:1;padding:5px 0 0;cursor:pointer;touch-action:manipulation}
+.gs-cal button.gs-has{background:var(--coral);color:var(--ink)}
+.gs-cal button.gs-today{box-shadow:inset 0 0 0 3px var(--ink)}
+.gs-cal button[aria-pressed="true"]{background:var(--blue);color:var(--navy)}
+.gs-cal button.gs-has[aria-pressed="true"]{border-bottom-color:var(--coral)}
+.gs-key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;font-weight:600;color:var(--mist)}
+.gs-key i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+.gs-key .gs-k1{background:var(--coral)}
+.gs-key .gs-k2{background:var(--blue)}
+.gs-key .gs-k3{box-shadow:inset 0 0 0 2px var(--ink)}
+.gs-key .gs-keyn{color:var(--ink)}
+
+/* one workout of the selected day */
+.gs-wo{display:flex;flex-direction:column;gap:8px}
+.gs-wo .gs-wohead{margin-top:0}
+.gs-wo + .gs-wo{margin-top:10px}
+.gs-meta{font-weight:600}
+.gs-delwo{min-height:44px;font-size:14.5px;border-color:var(--line);color:var(--mist)}
+.gs-delwo:active{background:var(--coral);border-color:var(--coral);color:var(--ink)}
+.gs-mk{font-size:10.5px;font-weight:800;color:var(--navy);background:var(--blue);padding:0 4px;margin-left:3px;text-decoration:none;vertical-align:1px}
+
+/* progress */
+.gs-seg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-self:stretch;gap:3px}
+.gs-seg button{min-height:44px;font-size:14.5px;line-height:1.15;padding:6px 4px}
+.gs-chart svg{display:block;width:100%;height:auto}
+.gs-mac b{white-space:nowrap}
+
+/* backup tools */
+.gs-tools{display:flex;flex-direction:column;gap:10px}
+.gs-tools .mac b{white-space:nowrap}
+.gs-mac4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.gs-mac4 div{padding-left:8px;padding-right:6px}
+.gs-btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.gs-btns .gs-cta{font-size:20px;min-height:54px;padding:10px 8px}
+.gs-btns .gs-ghost{min-height:54px}
+@media (max-width:370px){
+  .gs-calhead b{font-size:26px}.gs-cal{gap:2px}.gs-cal button{font-size:21px}
+  .gs-btns .gs-cta{font-size:18px}.gs-btns .gs-ghost{font-size:15px}
+  .gs-mac4{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

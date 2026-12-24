@@ -46,7 +46,10 @@ Deleting the app from the home screen deletes its data, so export a backup first
 - `index.html`: the app's main page.
 - `plan-data.js`: the plan itself.
 - `app.js`: how the app works.
-- `gym.js`: the gym log.
+- `gym-core.js`: the gym log rules (workouts, previous values, records).
+- `gym.js`: the workout logging screen.
+- `gym-stats.js`, `gym-stats.css`: gym history, charts and backup.
+- `tests/`: automated checks for the gym rules. Not needed by the app.
 - `gym.css`: the gym log's styling.
 - `manifest.webmanifest`: the app's name, colours and icons for installing.
 - `sw.js`: makes the app work offline.

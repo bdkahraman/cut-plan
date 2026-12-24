@@ -215,6 +215,7 @@ ul.pts li::before{content:"";position:absolute;left:0;top:.45em;width:8px;height
 @media (prefers-reduced-motion:reduce){.rail i,.acc summary::after{transition:none}}
 </style>
 <link rel="stylesheet" href="gym.css">
+<link rel="stylesheet" href="gym-stats.css">
 </head>
 <body>
 <div class="app">
@@ -492,7 +493,9 @@ ul.pts li::before{content:"";position:absolute;left:0;top:.45em;width:8px;height
 
 <script src="plan-data.js"></script>
 <script src="app.js"></script>
+<script src="gym-core.js"></script>
 <script src="gym.js"></script>
+<script src="gym-stats.js"></script>
 <script>
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 </script>
