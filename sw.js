@@ -1,6 +1,6 @@
 // Offline support for Cut plan.
-// Bump VERSION (for example to 'cut-plan-v2') to force every file to refresh.
-const VERSION = 'cut-plan-v2';
+// Bump VERSION (for example to 'cut-plan-v3') to force every file to refresh.
+const VERSION = 'cut-plan-v3';
 
 const FILES = [
   './',

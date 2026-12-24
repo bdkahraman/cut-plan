@@ -1,4 +1,4 @@
-# Cut plan
+# Thailand 2026
 
 A personal fitness app for your phone. Everything you log stays on the phone. Nothing is sent anywhere.
 
