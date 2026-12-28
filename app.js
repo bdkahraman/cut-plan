@@ -213,6 +213,7 @@
       .sort().map(k=>({iso:k,kg:+weights[k],dn:dayNoOf(isoToTs(k))}));
   }
   /* plan week n covers day numbers 4+7(n-1) to 3+7n */
+  function baseIsoOf(){const d=new Date(startD+4*DAY);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate());}
   function weekStats(list,n){
     if(n<1||n>8)return null;
     const from=4+7*(n-1), to=3+7*n;
@@ -226,6 +227,9 @@
     let s=parseFloat(startIn.value);if(!(s>=60&&s<=120))s=82;
     const end=checkpoint(s,8);
     const list=weighIns();
+    /* the starting weight is the first reading of week 1 unless that Monday has its own entry */
+    const b0=isoToTs(baseIsoOf());
+    if(b0<=today&&!list.some(x=>isoToTs(x.iso)===b0)){list.push({iso:baseIsoOf(),kg:s,dn:dayNoOf(b0)});list.sort((x,y)=>x.dn-y.dn);}
     const stats=Array.from({length:9},(_,n)=>weekStats(list,n));
     $('#goal-n').textContent=r1(end.mid);
 
@@ -246,55 +250,112 @@
     $('#cps').innerHTML=Array.from({length:8},(_,i)=>{const n=i+1,c=checkpoint(s,n),mon=new Date(sunday(n).getTime()-6*DAY),a=stats[n];
       return `<div class="rowstat${n===weekNo&&left>=0?' is-now':''}"><span class="a">Week ${n}</span><span class="b">${r1(c.lo)} to ${r1(c.hi)}</span><span class="c">${dshort(mon)} to ${dshort(sunday(n))}. ${cpNotes[n]||''}${a?` <b class="w-avg">Your average: ${r1(a.avg)} kg from ${plural(a.n)}.</b>`:''}</span></div>`;}).join('');
 
-    /* chart */
-    const inPlan=list.filter(x=>x.dn>=0&&x.dn<=59);
-    const W=440,H=210,L=30,R=52,T=14,B=26;
-    let hi=s+0.4, lo=end.lo-0.4;
-    inPlan.forEach(x=>{hi=Math.max(hi,x.kg+0.3);lo=Math.min(lo,x.kg-0.3);});
-    const yMax=Math.ceil(hi), yMin=Math.floor(lo);
-    const yStep=(yMax-yMin)>10?2:1;
-    const x=n=>L+(W-L-R)*n/8, y=v=>T+(H-T-B)*(yMax-v)/(yMax-yMin);
-    let g='';
-    for(let v=yMin;v<=yMax;v+=yStep){g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L-7}" y="${y(v)+4}" text-anchor="end">${v}</text>`;}
-    for(let n=0;n<=8;n+=2){g+=`<text x="${x(n)}" y="${H-6}" text-anchor="middle">${n===0?'Start':'Week '+n}</text>`;}
-    const top=Array.from({length:9},(_,n)=>`${x(n)},${y(checkpoint(s,n).hi)}`).join(' ');
-    const bot=Array.from({length:9},(_,n)=>`${x(8-n)},${y(checkpoint(s,8-n).lo)}`).join(' ');
-    const mid=Array.from({length:9},(_,n)=>`${x(n)},${y(checkpoint(s,n).mid)}`).join(' ');
-    g+=`<polygon points="${top} ${bot}" fill="var(--blue)" opacity=".35"/><polyline points="${mid}" fill="none" stroke="var(--coral)" stroke-width="4" stroke-linecap="square"/>`;
-    if(weekNo>=1&&left>=0)g+=`<line x1="${x(weekNo)}" x2="${x(weekNo)}" y1="${T}" y2="${H-B}" stroke="var(--blue)" stroke-width="1" stroke-dasharray="2 4"/>`;
-    g+=`<circle cx="${x(0)}" cy="${y(s)}" r="4" fill="var(--blue)"/><text class="lbl" x="${x(0)+8}" y="${y(s)-8}">${r1(s)}</text>`;
-    g+=`<rect x="${x(8)-6}" y="${y(end.mid)-6}" width="12" height="12" fill="var(--coral)"/><text class="lbl" x="${x(8)+9}" y="${y(end.mid)+5}">${r1(end.mid)}</text>`;
-    inPlan.forEach(p=>{const xf=Math.max(0,Math.min(8,(p.dn-3)/7));
-      g+=`<circle cx="${x(xf).toFixed(1)}" cy="${y(p.kg).toFixed(1)}" r="3" fill="var(--blue)" stroke="var(--navy)" stroke-width="1"/>`;});
-    for(let n=1;n<=8;n++){const a=stats[n];if(a)g+=`<rect x="${x(n)-5}" y="${(y(a.avg)-5).toFixed(1)}" width="10" height="10" fill="var(--ink)" stroke="var(--navy)" stroke-width="1.5"/>`;}
-    const have=inPlan.length?`, with ${plural(inPlan.length)} logged`:'';
-    $('#chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Target weekly average weight, from ${r1(s)} kg at the start to between ${r1(end.lo)} and ${r1(end.hi)} kg in week 8${have}">${g}</svg>`;
-
-    /* full list, newest first */
-    $('#w-list').innerHTML=list.length
-      ? list.slice().reverse().map(x=>`<div class="w-row"><span>${isoNice(x.iso)}</span><b class="cd">${r1(x.kg)} kg</b><button type="button" class="w-del" data-del="${x.iso}" aria-label="Delete the weigh-in of ${isoNice(x.iso)}">Delete</button></div>`).join('')
-      : '<p class="quiet">Nothing saved yet.</p>';
+    drawWeight(s);
   }
   startIn.addEventListener('input',()=>{const v=parseFloat(startIn.value);if(v>=60&&v<=120)store.set('cut.start',String(v));drawProgress();});
 
+  /* ---- Weight screen: tiles, chart, calendar, lists ---- */
   const wDate=$('#w-date'), wKg=$('#w-kg');
+  const tsIso=t=>{const d=new Date(t);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate());};
+  const baseIso=tsIso(startD+4*DAY);            /* Monday of week 1: the day the starting weight was read */
+  const signed=d=>Math.abs(d)<0.05?'0.0':(d<0?'\u2212':'+')+r1(Math.abs(d));
+  const chgCls=d=>Math.abs(d)<0.05?'':(d<0?' dn':' up');
+  let wChart=null, calY=now.getFullYear(), calM=now.getMonth();
   wDate.value=todayIso;wDate.max=todayIso;
+
+  /* every reading oldest first; the starting weight counts as the first one when its day has no entry */
+  function readings(s){
+    const list=weighIns().map(x=>({iso:x.iso,kg:x.kg,ts:isoToTs(x.iso),base:false}));
+    if(baseIso<=todayIso&&!list.some(x=>x.iso===baseIso)){list.push({iso:baseIso,kg:s,ts:isoToTs(baseIso),base:true});list.sort((a,b)=>a.ts-b.ts);}
+    return list;
+  }
+  function drawWeight(s){
+    const all=readings(s), real=all.filter(x=>!x.base);
+    const last=all[all.length-1];
+
+    /* tiles */
+    let t1='<b>\u2013</b><span>latest, kg</span>', t2='<b>\u2013</b><span>kg since the start</span>', t3='<b>\u2013</b><span>kg a week so far</span>';
+    if(real.length){
+      const l=real[real.length-1], d=l.kg-s, days=(l.ts-isoToTs(baseIso))/DAY;
+      t1=`<b>${r1(l.kg)}</b><span>kg, ${isoNice(l.iso)}</span>`;
+      t2=`<b>${signed(d)}</b><span>kg since ${r1(s)} at the start</span>`;
+      if(days>=3)t3=`<b>${signed(d/(days/7))}</b><span>kg a week so far</span>`;
+    }
+    $('#w-tiles').innerHTML=`<div>${t1}</div><div>${t2}</div><div>${t3}</div>`;
+
+    /* chart */
+    const pts=all.map(x=>({t:x.iso,v:x.kg,note:x.base?'start':''}));
+    const opts={points:pts,unit:'kg',decimals:1,label:'Each weigh-in',
+      empty:'Your weigh-ins will draw a line here. Save the first one below.',
+      one:'One reading so far. The line appears with the second.'};
+    if(pts.length>=4&&window.CutChart){opts.avg=CutChart.rolling(pts,7);opts.avgLabel='7 day average';}
+    const host=$('#chart');
+    if(window.CutChart){if(wChart)wChart.update(opts);else wChart=CutChart.line(host,opts);}
+    else host.innerHTML='<p class="quiet">The chart could not load. Your weigh-ins are safe and listed below.</p>';
+
+    drawCal(all);
+
+    /* week by week: Monday to Sunday, newest first */
+    const wk={};
+    all.forEach(x=>{const d=new Date(x.ts),m=x.ts-((d.getUTCDay()+6)%7)*DAY;(wk[m]=wk[m]||[]).push(x.kg);});
+    const keys=Object.keys(wk).map(Number).sort((a,b)=>a-b);
+    const rows=keys.map((m,i)=>{const v=wk[m],avg=v.reduce((a,k)=>a+k,0)/v.length;return {m,avg,n:v.length};});
+    rows.forEach((r,i)=>{r.chg=i?r.avg-rows[i-1].avg:null;});
+    $('#w-weeks').innerHTML=rows.length
+      ? '<div class="w-wk head"><span>Week starting</span><span>Average</span><span class="chg">Change</span></div>'+
+        rows.slice().reverse().map(r=>`<div class="w-wk"><span>Mon ${dshort(new Date(r.m))}<small>${r.n===1?'1 reading':r.n+' readings'}</small></span><b>${r1(r.avg)} kg</b><span class="chg${r.chg===null?'':chgCls(r.chg)}">${r.chg===null?'first week':signed(r.chg)+' kg'}</span></div>`).join('')
+      : '<p class="quiet">Weekly averages appear once you have saved a weigh-in.</p>';
+
+    /* full list, newest first, each with the change from the reading before it */
+    $('#w-list').innerHTML=all.length
+      ? all.map((x,i)=>{const d=i?x.kg-all[i-1].kg:null;
+          return `<div class="w-row"><span>${isoNice(x.iso)}${x.base?', start':''}</span><b class="cd">${r1(x.kg)} kg</b><span class="chg${d===null?'':chgCls(d)}">${d===null?'':signed(d)}</span>${x.base?'<span></span>':`<button type="button" class="w-del" data-del="${x.iso}" aria-label="Delete the weigh-in of ${isoNice(x.iso)}">Delete</button>`}</div>`;}).reverse().join('')
+      : '<p class="quiet">Nothing saved yet.</p>';
+  }
+
+  const MONTH_MAX=now.getFullYear()*12+now.getMonth();
+  function drawCal(all){
+    all=all||readings(parseFloat(startIn.value)||82);
+    const by={};all.forEach(x=>{by[x.iso]=x;});
+    const first=new Date(Date.UTC(calY,calM,1)), lead=(first.getUTCDay()+6)%7, days=new Date(Date.UTC(calY,calM+1,0)).getUTCDate();
+    $('#w-month').textContent=MONTHS[calM]+' '+calY;
+    $('#w-next').disabled=calY*12+calM>=MONTH_MAX;
+    let h=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="cal-wd">${d}</div>`).join('');
+    for(let i=0;i<lead;i++)h+='<div class="cal-pad"></div>';
+    for(let d=1;d<=days;d++){
+      const iso=calY+'-'+pad(calM+1)+'-'+pad(d), x=by[iso], fut=iso>todayIso;
+      const cls='cal-day'+(x?' has':'')+(iso===todayIso?' is-today':'')+(iso===wDate.value?' is-sel':'')+(fut?' is-future':'');
+      h+=`<button type="button" class="${cls}" data-iso="${iso}"${fut?' disabled':''} aria-label="${isoNice(iso)}${x?', '+r1(x.kg)+' kg':', no weigh-in'}"${iso===wDate.value?' aria-pressed="true"':''}><span class="d">${d}</span><span class="v">${x?r1(x.kg):''}</span></button>`;
+    }
+    $('#w-cal').innerHTML=h;
+    const sel=wDate.value, v=weights[sel], has=v>=40&&v<=200;
+    $('#w-day').innerHTML=/^\d{4}-\d{2}-\d{2}$/.test(sel)
+      ? (has?`${isoNice(sel)}: <b>${r1(v)} kg</b> saved. Change it below.`:(by[sel]&&by[sel].base?`${isoNice(sel)}: your starting weight, <b>${r1(by[sel].kg)} kg</b>.`:`${isoNice(sel)}: nothing saved yet.`))
+      : '';
+    $('#w-delday').hidden=!has;
+  }
   function fillKg(){const v=weights[wDate.value];wKg.value=(v>=40&&v<=200)?r1(v):'';}
-  wDate.addEventListener('change',fillKg);
+  function selectDay(iso){
+    wDate.value=iso;const p=iso.split('-').map(Number);calY=p[0];calM=p[1]-1;fillKg();drawCal();
+  }
+  wDate.addEventListener('change',()=>{if(/^\d{4}-\d{2}-\d{2}$/.test(wDate.value))selectDay(wDate.value);});
+  $('#w-cal').addEventListener('click',e=>{const b=e.target.closest('button[data-iso]');if(b&&!b.disabled)selectDay(b.dataset.iso);});
+  $('#w-prev').addEventListener('click',()=>{calM--;if(calM<0){calM=11;calY--;}drawCal();});
+  $('#w-next').addEventListener('click',()=>{if(calY*12+calM>=MONTH_MAX)return;calM++;if(calM>11){calM=0;calY++;}drawCal();});
   function saveWeighIn(){
     const d=wDate.value, v=parseFloat(String(wKg.value).replace(',','.'));
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){wDate.focus();return;}
-    if(!(v>=40&&v<=200)){wKg.focus();$('#w-sum').innerHTML='Enter a weight between 40 and 200 kg.';return;}
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d>todayIso){wDate.focus();return;}
+    if(!(v>=40&&v<=200)){wKg.focus();$('#w-day').textContent='Enter a weight between 40 and 200 kg.';return;}
     weights[d]=Math.round(v*10)/10;saveWeights();wKg.blur();drawProgress();
+  }
+  function removeWeighIn(k){
+    if(!confirm('Delete the weigh-in of '+isoNice(k)+'?'))return;
+    delete weights[k];saveWeights();fillKg();drawProgress();
   }
   $('#w-save').addEventListener('click',saveWeighIn);
   wKg.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveWeighIn();}});
-  $('#w-list').addEventListener('click',e=>{
-    const b=e.target.closest('button[data-del]');if(!b)return;
-    const k=b.dataset.del;
-    if(!confirm('Delete the weigh-in of '+isoNice(k)+'?'))return;
-    delete weights[k];saveWeights();fillKg();drawProgress();
-  });
+  $('#w-delday').addEventListener('click',()=>removeWeighIn(wDate.value));
+  $('#w-list').addEventListener('click',e=>{const b=e.target.closest('button[data-del]');if(b)removeWeighIn(b.dataset.del);});
 
   /* ---- Kitchen ---- */
   const aisles=['','Protein','Carbs','Dairy and snacks','Fruit and veg','Cupboard'];

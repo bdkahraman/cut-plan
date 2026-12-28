@@ -47,7 +47,7 @@ b,strong{font-weight:700}
 input,select,textarea{font-size:16px}
 
 /* everything big uses the heavy condensed cut */
-.cd,.cta,.count-n,.count-t em,.wk span,.screen h1,.screen h2,.kcal b,.mac b,.dish .t,.dish-k,.gym,.rowbtn .b,.rowstat .b,.goal b,.group,.tabs button,.strip button b,.ing .q,ol.steps li::before,.pair span:nth-child(even),.chart .lbl,.field input,.w-num input{font-family:var(--cond);font-stretch:62%;font-weight:900;font-variant-numeric:lining-nums tabular-nums}
+.cd,.cta,.count-n,.count-t em,.wk span,.screen h1,.screen h2,.kcal b,.mac b,.dish .t,.dish-k,.gym,.rowbtn .b,.rowstat .b,.goal b,.group,.tabs button,.strip button b,.ing .q,ol.steps li::before,.pair span:nth-child(even),.field input,.w-num input,.w-wk b{font-family:var(--cond);font-stretch:62%;font-weight:900;font-variant-numeric:lining-nums tabular-nums}
 .cta{background:var(--coral);color:var(--ink);border:0;padding:12px 16px;font-size:22px;line-height:1;text-transform:uppercase;cursor:pointer}
 
 .app{width:100%;max-width:500px;height:100%;height:100dvh;display:flex;flex-direction:column;background:var(--navy)}
@@ -157,9 +157,6 @@ input,select,textarea{font-size:16px}
 .field{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .field label{font-size:14px;font-weight:600}
 .field input{font-size:26px;width:100px;padding:3px 9px;border:2px solid var(--blue);border-radius:0;background:var(--deep);color:var(--ink);text-align:right}
-.chart svg{display:block;width:100%;height:auto}
-.chart text{font-family:var(--sans);font-size:11px;font-weight:600;fill:var(--mist)}
-.chart .lbl{font-size:19px;fill:var(--ink)}
 
 /* ---- weigh-ins ---- */
 .w-entry{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:8px;align-items:end}
@@ -169,10 +166,25 @@ input,select,textarea{font-size:16px}
 .w-num input[type="date"]{font-size:20px}
 .w-entry .cta{height:48px}
 .w-avg{color:var(--ink);font-weight:700}
-.w-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14.5px}
+.w-row{display:grid;grid-template-columns:minmax(0,1fr) auto 62px auto;gap:14px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14.5px}
 .w-row:first-child{border-top:0}
 .w-row b{font-size:22px;line-height:1;color:var(--blue)}
-.w-del{border:2px solid var(--line);background:none;color:var(--mist);padding:5px 10px;font-size:12.5px;font-weight:700;cursor:pointer}
+.w-del{border:2px solid var(--line);background:none;color:var(--mist);min-height:44px;padding:5px 12px;font-size:12.5px;font-weight:700;cursor:pointer}
+.w-delday{align-self:flex-start}
+#start-w{min-height:44px}
+.w-tiles div{background:var(--raise)}
+.w-tiles b{white-space:nowrap}
+.w-day{font-size:15px;font-weight:700}
+.w-day b{color:var(--blue)}
+.w-row .chg{font-size:13px;font-weight:700;color:var(--mist);text-align:right;white-space:nowrap}
+.w-row .dn{color:var(--blue)}.w-row .up{color:var(--coral)}
+.w-wk{display:grid;grid-template-columns:minmax(0,1fr) auto 78px;gap:12px;align-items:baseline;padding:9px 0;border-top:2px solid var(--line);font-size:14.5px}
+.w-wk small{display:block;font-size:12.5px;color:var(--mist);font-weight:600}
+.w-wk b{font-size:24px;line-height:1;color:var(--ink)}
+.w-wk .chg{font-size:13.5px;font-weight:800;text-align:right;color:var(--mist)}
+.w-wk .dn{color:var(--blue)}.w-wk .up{color:var(--coral)}
+.w-wk.head{font-size:12px;font-weight:700;color:var(--mist);border-top:0;padding:0 0 4px}
+.w-wk.head .chg{font-size:12px;font-weight:700}
 
 /* ---- guide ---- */
 .acc{border-top:2px solid var(--line)}
@@ -214,6 +226,7 @@ ul.pts li::before{content:"";position:absolute;left:0;top:.45em;width:8px;height
 }
 @media (prefers-reduced-motion:reduce){.rail i,.acc summary::after{transition:none}}
 </style>
+<link rel="stylesheet" href="chart.css">
 <link rel="stylesheet" href="gym.css">
 <link rel="stylesheet" href="gym-stats.css">
 </head>
@@ -250,23 +263,37 @@ ul.pts li::before{content:"";position:absolute;left:0;top:.45em;width:8px;height
 
   <section class="screen" id="s-gym" aria-label="Gym" hidden></section>
 
-  <section class="screen" id="s-progress" aria-label="Progress" hidden>
-    <h1>Progress</h1>
-    <div class="goal"><b class="n"><span id="goal-n">77.6</span></b><p>kg is where your week 8 average should land, nearly all of the drop being fat.</p></div>
-    <div class="field"><label for="start-w">Your starting weight, kg</label><input id="start-w" type="number" inputmode="decimal" step="0.1" min="60" max="120" value="82.0"></div>
-    <h2>Weigh-ins</h2>
+  <section class="screen" id="s-progress" aria-label="Weight" hidden>
+    <h1>Weight</h1>
+    <div class="mac w-tiles" id="w-tiles"></div>
+    <p class="quiet" id="w-sum"></p>
+    <div id="chart"></div>
+    <h2>Calendar</h2>
+    <div class="cal-head">
+      <button type="button" id="w-prev" aria-label="Previous month">&lsaquo;</button>
+      <div class="cal-title" id="w-month" aria-live="polite"></div>
+      <button type="button" id="w-next" aria-label="Next month">&rsaquo;</button>
+    </div>
+    <div class="cal-grid" id="w-cal"></div>
+    <div class="cal-legend"><span><i class="k1"></i>Weighed</span><span><i class="k2"></i>Selected</span><span><i class="k3"></i>Today</span></div>
+    <p class="w-day" id="w-day"></p>
     <div class="w-entry">
       <div class="w-num"><label for="w-date">Date</label><input id="w-date" type="date"></div>
       <div class="w-num"><label for="w-kg">Weight, kg</label><input id="w-kg" type="number" inputmode="decimal" step="0.1" min="40" max="200" placeholder="0.0"></div>
       <button type="button" class="cta" id="w-save">Save</button>
     </div>
-    <p class="quiet" id="w-sum"></p>
-    <div class="chart" id="chart"></div>
-    <p class="quiet">The scarlet line is the target and the band is the on-pace range. Blue dots are your weigh-ins and white squares are your weekly averages.</p>
-    <p class="quiet">Target pace is 0.4 to 0.7 kg a week. One morning can swing a kilo, so only the average of each Monday to Sunday counts.</p>
-    <div class="rows" id="cps"></div>
+    <button type="button" class="w-del w-delday" id="w-delday" hidden>Delete this weigh-in</button>
+    <p class="quiet">Tap a day to add or change its weight. Weigh on waking, after the toilet, before food or drink. One morning can swing a kilo, so judge the weekly average, not a single day.</p>
+    <h2>Week by week</h2>
+    <div id="w-weeks"></div>
     <div>
       <details class="acc"><summary>All weigh-ins</summary><div class="body"><div id="w-list"></div></div></details>
+      <details class="acc"><summary>Plan targets</summary><div class="body">
+        <div class="goal"><b class="n"><span id="goal-n">77.6</span></b><p>kg is where your week 8 average should land, nearly all of the drop being fat.</p></div>
+        <div class="field"><label for="start-w">Your starting weight, kg</label><input id="start-w" type="number" inputmode="decimal" step="0.1" min="60" max="120" value="82.0"></div>
+        <p class="quiet">Target pace is 0.4 to 0.7 kg a week. The range for each week's average:</p>
+        <div class="rows" id="cps"></div>
+      </div></details>
     </div>
   </section>
 
@@ -492,6 +519,7 @@ ul.pts li::before{content:"";position:absolute;left:0;top:.45em;width:8px;height
 </div>
 
 <script src="plan-data.js"></script>
+<script src="chart.js"></script>
 <script src="app.js"></script>
 <script src="gym-core.js"></script>
 <script src="gym.js"></script>

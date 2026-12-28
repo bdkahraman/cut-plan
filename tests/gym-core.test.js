@@ -453,6 +453,7 @@ test('store: save and load round trip, saveActive(null) clears', () => {
   G.store.saveActive(a);
   G.store.saveWorkouts(HIST);
   G.store.saveCustom(['My lift']);
+  st.setItem('cut.gym.v2', '1');                 /* already tidied: nothing is touched */
   let s = G.store.load();
   assert.deepEqual(s.active, a);
   assert.deepEqual(s.workouts, HIST);
@@ -473,4 +474,96 @@ test('store never throws on broken storage or bad JSON', () => {
   G.store.useStorage(st);
   const s = G.store.load();
   assert.deepEqual(s.workouts, []); assert.equal(s.active, null); assert.equal(s.routines.length, 2); assert.deepEqual(s.custom, []);
+});
+
+
+/* ---------- round 2: the day log ---------- */
+const set = (kg, reps, done = true) => ({ type: 'normal', kg, reps, done });
+function exportShape() {
+  /* same shape as a real export: three timed workouts on one day (Push, Pull, Push), then two later days */
+  return [
+    { id: 'a', title: 'Push', routineId: 'routine-push', start: 1000, end: 2000, d: '2026-12-24', notes: '', exercises: [
+      { name: 'Incline dumbbell press', notes: '', sets: [set(30, 8), set(30, 8)] }, { name: 'Chest fly', notes: '', sets: [set(86, 10), set(86, 10)] }] },
+    { id: 'b', title: 'Pull', routineId: 'routine-pull', start: 3000, end: 4000, d: '2026-12-24', notes: '', exercises: [
+      { name: 'Lat pulldown', notes: '', sets: [set(66, 10), set(73, 6)] }, { name: 'Seated cable row', notes: '', sets: [set(66, 8)] }] },
+    { id: 'c', title: 'Push', routineId: 'routine-push', start: 5000, end: 6000, d: '2026-12-24', notes: '', exercises: [
+      { name: 'Dips', notes: '', sets: [set(0, 8)] }, { name: 'Chest fly', notes: '', sets: [set(90, 6)] }] },
+    { id: 'd', title: 'Pull', routineId: 'routine-pull', start: 9000000000, end: 9000003000, d: '2026-12-27', notes: '', exercises: [
+      { name: 'Lat pulldown', notes: '', sets: [set(78, 6), set(73, 6)] }] }
+  ];
+}
+const flat = ws => ws.map(w => w.exercises.map(e => e.sets.map(s => [w.d, w.title, e.name, s.kg, s.reps].join('|')))).flat(2).sort();
+
+test('tidy merges same day and routine, keeps every set, and is idempotent', () => {
+  const src = exportShape(), before = JSON.stringify(src);
+  const out = G.tidy(src, null);
+  assert.equal(JSON.stringify(src), before, 'input untouched');
+  assert.deepEqual(out.map(w => w.d + ' ' + w.title), ['2026-12-24 Push', '2026-12-24 Pull', '2026-12-27 Pull']);
+  assert.deepEqual(out[0].exercises.map(e => e.name), ['Incline dumbbell press', 'Chest fly', 'Dips']);
+  assert.deepEqual(out[0].exercises[1].sets.map(s => s.kg), [86, 86, 90]);
+  assert.equal(out[0].id, 'a'); assert.equal(out[0].end, 6000);
+  assert.deepEqual(flat(out), flat(src));
+  assert.deepEqual(G.tidy(out, null), out);
+});
+
+test('tidy folds an unfinished timed workout in, logged sets only', () => {
+  const act = { id: 'z', title: 'Push', routineId: 'routine-push', start: 9100000000, end: null, d: '2026-12-28', notes: '', exercises: [
+    { name: 'Bench press', notes: '', sets: [set(60, 8), set(60, 8, false)] }, { name: 'Dips', notes: '', sets: [set(0, 8, false)] }] };
+  const out = G.tidy(exportShape(), act);
+  const w = out[out.length - 1];
+  assert.equal(w.d, '2026-12-28');
+  assert.deepEqual(w.exercises.map(e => e.name + ':' + e.sets.length), ['Bench press:1']);
+});
+
+test('store.load tidies once, removes the active key and sets cut.gym.v2', () => {
+  const st = fakeStorage();
+  G.store.useStorage(st);
+  st.setItem('cut.gym.workouts', JSON.stringify(exportShape()));
+  st.setItem('cut.gym.active', JSON.stringify({ id: 'z', title: 'Workout', routineId: null, start: 9100000000, end: null, d: '2026-12-28', notes: '', exercises: [{ name: 'Squat', notes: '', sets: [set(100, 5)] }] }));
+  const s = G.store.load();
+  assert.equal(s.workouts.length, 4); assert.equal(s.active, null);
+  assert.equal(st.m['cut.gym.active'], undefined); assert.equal(st.m['cut.gym.v2'], '1');
+  assert.equal(JSON.parse(st.m['cut.gym.workouts']).length, 4);
+  assert.deepEqual(G.store.load().workouts, s.workouts);
+  G.store.useStorage(null);
+});
+
+test('newLog is empty, dated at local noon, and setField derives done from reps', () => {
+  const r = G.defaultRoutines()[0];
+  let w = G.newLog({ routine: r, d: '2026-12-28' });
+  assert.equal(w.d, '2026-12-28'); assert.equal(new Date(w.start).getHours(), 12); assert.equal(w.routineId, r.id);
+  assert.ok(w.exercises.every(e => e.sets.length === 2 && e.sets.every(s => s.kg === null && s.reps === null && s.done === false)));
+  assert.equal(G.loggedCount(w), 0);
+  const w1 = G.setField(w, 0, 0, { kg: 70 });
+  assert.equal(w.exercises[0].sets[0].kg, null, 'input untouched');
+  assert.equal(w1.exercises[0].sets[0].done, false);
+  const w2 = G.setField(w1, 0, 0, { reps: 8 });
+  assert.deepEqual(w2.exercises[0].sets[0], { type: 'normal', kg: 70, reps: 8, done: true });
+  assert.equal(G.setField(w2, 0, 0, { reps: null }).exercises[0].sets[0].done, false);
+  assert.equal(G.setField(w2, 0, 0, { reps: 2.5 }).exercises[0].sets[0].done, false);
+  /* bodyweight: reps with no kg */
+  const bw = G.setField(w, 1, 0, { reps: 7 }).exercises[1].sets[0];
+  assert.deepEqual(bw, { type: 'normal', kg: 0, reps: 7, done: true });
+  assert.equal(G.loggedCount(w2), 1);
+  assert.equal(G.logAddSet(w, 0).exercises[0].sets.length, 3);
+  assert.equal(G.logAddExercise(w, 'Zercher carry').exercises.slice(-1)[0].sets.length, 2);
+});
+
+test('previousForDay ignores not-done rows and the same day', () => {
+  const ws = G.tidy(exportShape(), null);
+  const today = G.setField(G.newLog({ routine: G.defaultRoutines()[0], d: '2026-12-27' }), 0, 0, { kg: 99 });   /* typed kg, no reps */
+  const all = ws.concat([today]);
+  assert.deepEqual(G.previousForDay(all, 'Lat pulldown', '2026-12-27').sets.map(s => s.kg + 'x' + s.reps), ['66x10', '73x6']);
+  assert.equal(G.previousForDay(all, 'Lat pulldown', '2026-12-27').d, '2026-12-24');
+  assert.deepEqual(G.previousForDay(all, 'Lat pulldown', '2026-12-28').sets.map(s => s.kg), [78, 73]);
+  assert.equal(G.previousForDay(all, 'Lat pulldown', '2026-12-24'), null);
+  assert.equal(G.previousForDay(all, 'Hammer curl', '2026-12-30'), null, 'empty rows are not history');
+  assert.ok(!G.exercisesWithData(all).includes('Hammer curl'));
+});
+
+test('records on a day log compare with earlier days only', () => {
+  const ws = G.tidy(exportShape(), null);
+  let w = G.newLog({ routine: G.defaultRoutines()[0], d: '2026-12-25' });
+  w = G.setField(G.setField(w, 0, 0, { kg: 75 }), 0, 0, { reps: 6 });
+  assert.deepEqual(G.recordsForSet(ws.concat([w]), w, 0, 0).map(r => r.type).sort(), ['e1rm', 'setVolume', 'weight'].sort().filter(t => t !== 'setVolume' || 75 * 6 > 660));
 });
